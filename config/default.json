@@ -20,7 +20,7 @@
     "maxLimit": 100
   },
   "pdf": {
-    "fontPath": "fonts/arial.ttf",
+    "fontPath": "fonts/Heebo-Regular.ttf",
     "fileNamePrefix": "document",
     "titleFontSize": 20,
     "headingFontSize": 15,

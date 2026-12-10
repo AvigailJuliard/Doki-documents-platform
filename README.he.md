@@ -69,7 +69,6 @@ flowchart LR
 - Node.js 22 ומעלה
 - npm
 - MongoDB מקומי או [MongoDB Atlas](https://www.mongodb.com/atlas)
-- גופן TrueType עם תמיכה בעברית, לייצוא PDF (ראו [גופן ל-PDF](#גופן-ל-pdf))
 
 ### הרצת השרת
 
@@ -112,7 +111,7 @@ node scripts/seed.mjs
 
 ### גופן ל-PDF
 
-ייצוא PDF דורש גופן TrueType שכולל אותיות עבריות. גופנים לא נשמרים בריפו. שימו קובץ גופן בתיקייה `fonts/` והגדירו את `PDF_FONT_PATH` אליו. ברירת המחדל היא `fonts/arial.ttf`.
+ייצוא PDF משתמש בגופן [Heebo](https://fonts.google.com/specimen/Heebo), גופן חופשי עם תמיכה בעברית (רישיון SIL Open Font License), שכלול בתיקייה `fonts/`. אין צורך בהגדרה. כדי להשתמש בגופן TrueType אחר עם אותיות עבריות, הגדירו את `PDF_FONT_PATH` לנתיב שלו.
 
 ## הגדרות
 
@@ -123,7 +122,7 @@ node scripts/seed.mjs
 | `PORT`          | `3000`                                         | פורט ה-HTTP                   |
 | `MONGO_URI`     | `mongodb://127.0.0.1:27017/documents_platform` | כתובת החיבור ל-MongoDB        |
 | `LOG_LEVEL`     | `info`                                         | רמת הלוגים של Winston         |
-| `PDF_FONT_PATH` | `fonts/arial.ttf`                              | קובץ הגופן לייצוא PDF         |
+| `PDF_FONT_PATH` | `fonts/Heebo-Regular.ttf`                      | קובץ הגופן לייצוא PDF         |
 
 הגדרות נוספות (גודל גוף בקשה, ברירות מחדל לעימוד, עיצוב ה-PDF) נמצאות ב-`config/default.json`.
 
@@ -229,7 +228,6 @@ docs/screenshots/  תמונות ל-README
 
 ## מפת דרכים
 
-- החלפת גופן ברירת המחדל הקנייני בגופן עברי חופשי
 - בדיקות אוטומטיות ב-CI
 - פריסה ציבורית (MongoDB Atlas, Render, Vercel)
 
