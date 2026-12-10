@@ -29,4 +29,41 @@ export class DocumentsDal {
     const created = await DocumentModel.create(document);
     return toStoredDocument(created.toObject());
   }
+
+  async find({ pathPrefix, author, sort }: DocumentQuery): Promise<StoredDocument[]> {
+    const filter: Record<string, unknown> = {};
+    if (pathPrefix) filter.path = buildPathPrefixRegex(pathPrefix);
+    if (author) filter.author = author;
+
+    const query = DocumentModel.find(filter);
+    if (sort) {
+      const field = sort.field === 'id' ? '_id' : sort.field;
+      query.sort({ [field]: sort.direction });
+    }
+
+    const documents = await query.lean<DbDocument[]>();
+    return documents.map(toStoredDocument);
+  }
+
+  async findById(id: string): Promise<StoredDocument | null> {
+    if (!isValidObjectId(id)) return null;
+    const document = await DocumentModel.findById(id).lean<DbDocument>();
+    return document ? toStoredDocument(document) : null;
+  }
+
+  async update(id: string, changes: Partial<NewDocument>): Promise<StoredDocument | null> {
+    if (!isValidObjectId(id)) return null;
+    const document = await DocumentModel.findByIdAndUpdate(
+      id,
+      { $set: changes },
+      { returnDocument: 'after', runValidators: true },
+    ).lean<DbDocument>();
+    return document ? toStoredDocument(document) : null;
+  }
+
+  async delete(id: string): Promise<StoredDocument | null> {
+    if (!isValidObjectId(id)) return null;
+    const document = await DocumentModel.findByIdAndDelete(id).lean<DbDocument>();
+    return document ? toStoredDocument(document) : null;
+  }
 }
