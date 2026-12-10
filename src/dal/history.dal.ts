@@ -28,4 +28,22 @@ export class HistoryDal {
   async create(operation: Operation): Promise<void> {
     await OperationModel.create(operation);
   }
+
+  async find(historyFilter: HistoryFilter, { page, limit }: Pagination): Promise<Operation[]> {
+    return OperationModel.find(buildFilter(historyFilter))
+      .select('-_id')
+      .sort({ timestamp: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean<Operation[]>();
+  }
+
+  async count(historyFilter: HistoryFilter): Promise<number> {
+    return OperationModel.countDocuments(buildFilter(historyFilter));
+  }
+
+  async deleteAll(): Promise<number> {
+    const { deletedCount } = await OperationModel.deleteMany({});
+    return deletedCount;
+  }
 }
