@@ -1,0 +1,1605 @@
+{
+  "info": {
+    "name": "Documents Platform",
+    "description": "Run the whole collection in order (Collection Runner) with the server on http://localhost:3000. \"Create document\" saves documentId for the following requests; error requests and \"Clear history\" are at the end.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create document",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": \"/work/docs\",\n  \"title\": \"Doc A\",\n  \"content\": \"Hello world\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        },
+        "description": "Creates a document. Saves the new id into the documentId collection variable."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+              "const doc = pm.response.json();",
+              "pm.test(\"Returns details without content\", function () {",
+              "  pm.expect(doc).to.have.property(\"id\");",
+              "  pm.expect(doc).to.have.property(\"author\");",
+              "  pm.expect(doc).to.have.property(\"path\");",
+              "  pm.expect(doc).to.have.property(\"title\");",
+              "  pm.expect(doc).to.not.have.property(\"content\");",
+              "});",
+              "pm.test(\"Author is the X-User-Id of the request\", function () {",
+              "  pm.expect(doc.author).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "  pm.expect(doc.path).to.eql(\"/work/docs\");",
+              "  pm.expect(doc.title).to.eql(\"Doc A\");",
+              "});",
+              "pm.collectionVariables.set(\"documentId\", doc.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get all documents",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const list = pm.response.json();",
+              "pm.test(\"Returns a list of details without content\", function () {",
+              "  pm.expect(list).to.be.an(\"array\").that.is.not.empty;",
+              "  list.forEach((d) => pm.expect(d).to.not.have.property(\"content\"));",
+              "});",
+              "pm.test(\"Includes the created document\", function () {",
+              "  pm.expect(list.map((d) => d.id)).to.include(pm.collectionVariables.get(\"documentId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get documents - pathPrefix",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents?pathPrefix=/work",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ],
+          "query": [
+            {
+              "key": "pathPrefix",
+              "value": "/work"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const list = pm.response.json();",
+              "pm.test(\"All documents are inside /work\", function () {",
+              "  pm.expect(list).to.not.be.empty;",
+              "  list.forEach((d) => pm.expect(d.path.startsWith(\"/work\")).to.be.true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get documents - author",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents?author={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ],
+          "query": [
+            {
+              "key": "author",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const list = pm.response.json();",
+              "pm.test(\"All documents belong to the author\", function () {",
+              "  pm.expect(list).to.not.be.empty;",
+              "  list.forEach((d) => pm.expect(d.author).to.eql(pm.collectionVariables.get(\"userId\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get documents - sortBy descending",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents?sortBy=-lastUpdatedAt",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "-lastUpdatedAt"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const list = pm.response.json();",
+              "pm.test(\"Sorted by lastUpdatedAt descending\", function () {",
+              "  const values = list.map((d) => d.lastUpdatedAt).filter(Boolean);",
+              "  pm.expect(values).to.eql([...values].sort().reverse());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get documents - combined query params",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents?pathPrefix=/work&author={{userId}}&sortBy=title",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ],
+          "query": [
+            {
+              "key": "pathPrefix",
+              "value": "/work"
+            },
+            {
+              "key": "author",
+              "value": "{{userId}}"
+            },
+            {
+              "key": "sortBy",
+              "value": "title"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const list = pm.response.json();",
+              "pm.test(\"Filtered by path and author, sorted by title\", function () {",
+              "  list.forEach((d) => {",
+              "    pm.expect(d.path.startsWith(\"/work\")).to.be.true;",
+              "    pm.expect(d.author).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "  });",
+              "  const titles = list.map((d) => d.title);",
+              "  pm.expect(titles).to.eql([...titles].sort());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get documents - invalid query params are ignored",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents?sortBy=notAField&foo=bar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "notAField"
+            },
+            {
+              "key": "foo",
+              "value": "bar"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Still returns a list\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get document by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const doc = pm.response.json();",
+              "pm.test(\"Includes full document\", function () {",
+              "  pm.expect(doc.id).to.eql(pm.collectionVariables.get(\"documentId\"));",
+              "  pm.expect(doc.content).to.eql(\"Hello world\");",
+              "  pm.expect(doc).to.have.property(\"createdAt\");",
+              "  pm.expect(doc).to.have.property(\"lastUpdatedAt\");",
+              "  pm.expect(doc.lastUpdatedBy).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update document (as another user)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "2002"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": \"/work/docs\",\n  \"title\": \"Doc A v2\",\n  \"content\": \"Updated\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}"
+          ]
+        },
+        "description": "Sent with X-User-Id 2002, so lastUpdatedBy becomes 2002."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const doc = pm.response.json();",
+              "pm.test(\"Returns the updated details without content\", function () {",
+              "  pm.expect(doc.id).to.eql(pm.collectionVariables.get(\"documentId\"));",
+              "  pm.expect(doc.title).to.eql(\"Doc A v2\");",
+              "  pm.expect(doc).to.not.have.property(\"content\");",
+              "  pm.expect(doc.author).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get document by id - after update",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const doc = pm.response.json();",
+              "pm.test(\"Update was saved and lastUpdatedBy is the updating user\", function () {",
+              "  pm.expect(doc.title).to.eql(\"Doc A v2\");",
+              "  pm.expect(doc.content).to.eql(\"Updated\");",
+              "  pm.expect(doc.lastUpdatedBy).to.eql(\"2002\");",
+              "  pm.expect(doc.author).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Download document as PDF",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}/pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}",
+            "pdf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Content-Type is PDF\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"); });",
+              "pm.test(\"Is a downloadable, non-empty file\", function () {",
+              "  pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+              "  pm.expect(pm.response.responseSize).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete document",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Returns deleted document details\", function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"documentId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"Sorted by timestamp descending\", function () {",
+              "  const times = pm.response.json().data.map((o) => new Date(o.timestamp).getTime());",
+              "  pm.expect(times).to.eql([...times].sort((a, b) => b - a));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - pathPrefix",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?pathPrefix=/work",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "pathPrefix",
+              "value": "/work"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations are inside /work\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.documentPath.startsWith(\"/work\")).to.be.true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - filter by user",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?user=2002",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "user",
+              "value": "2002"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations match user\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.user).to.eql(\"2002\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - filter by operationType",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?operationType=DELETE",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "operationType",
+              "value": "DELETE"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations match operationType\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.operationType).to.eql(\"DELETE\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - filter by user and operationType",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?user={{userId}}&operationType=CREATE",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "user",
+              "value": "{{userId}}"
+            },
+            {
+              "key": "operationType",
+              "value": "CREATE"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations match user\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.user).to.eql(pm.collectionVariables.get(\"userId\")));",
+              "});",
+              "pm.test(\"And all match operationType\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.operationType).to.eql(\"CREATE\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - filter by documentAuthor",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?documentAuthor={{userId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "documentAuthor",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations match documentAuthor\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.documentAuthor).to.eql(pm.collectionVariables.get(\"userId\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - pagination (page and limit)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?page=1&limit=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"Respects page and limit\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.page).to.eql(1);",
+              "  pm.expect(body.limit).to.eql(1);",
+              "  pm.expect(body.data.length).to.be.at.most(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - invalid filter values are ignored",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?operationType=NOPE&foo=bar",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "operationType",
+              "value": "NOPE"
+            },
+            {
+              "key": "foo",
+              "value": "bar"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History - filter by documentId",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history?documentId={{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ],
+          "query": [
+            {
+              "key": "documentId",
+              "value": "{{documentId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Paginated response\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property(\"data\");",
+              "  pm.expect(body).to.have.property(\"page\");",
+              "  pm.expect(body).to.have.property(\"limit\");",
+              "  pm.expect(body).to.have.property(\"totalItems\");",
+              "  pm.expect(body).to.have.property(\"totalPages\");",
+              "});",
+              "pm.test(\"All operations match documentId\", function () {",
+              "  pm.response.json().data.forEach((o) => pm.expect(o.documentId).to.eql(pm.collectionVariables.get(\"documentId\")));",
+              "});",
+              "pm.test(\"Contains CREATE, UPDATE and DELETE of the document\", function () {",
+              "  const types = pm.response.json().data.map((o) => o.operationType);",
+              "  pm.expect(types).to.include.members([\"CREATE\", \"UPDATE\", \"DELETE\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 401 - missing X-User-Id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(401);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 401 - missing X-User-Id (history)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/history",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(401);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 400 - empty body",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(400);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 400 - wrong field type",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": 123,\n  \"title\": \"t\",\n  \"content\": \"c\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(400);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 400 - missing required field",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": \"/work\",\n  \"title\": \"t\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(400);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 400 - unknown field",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": \"/p\",\n  \"title\": \"t\",\n  \"content\": \"c\",\n  \"extra\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(400);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 400 - update with empty body",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents/{{documentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "{{documentId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(400);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - document not found",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/000000000000000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "000000000000000000000000"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - malformed document id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/not-an-id",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "not-an-id"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - update missing document",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"path\": \"/work/docs\",\n  \"title\": \"Doc A v3\",\n  \"content\": \"x\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/documents/000000000000000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "000000000000000000000000"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - delete missing document",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/000000000000000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "000000000000000000000000"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - pdf of missing document",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/documents/000000000000000000000000/pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "documents",
+            "000000000000000000000000",
+            "pdf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ERROR 404 - unknown route",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/nothing-here",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "nothing-here"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Has an explainable message\", function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(404);",
+              "  pm.expect(body.message).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clear history",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-User-Id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/history",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "history"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Reports deleted count\", function () { pm.expect(pm.response.json()).to.have.property(\"deletedCount\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "1001",
+      "type": "string"
+    },
+    {
+      "key": "documentId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
