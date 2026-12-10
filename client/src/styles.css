@@ -47,7 +47,9 @@ body {
 
 body {
   font-family: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: var(--bg) var(--bg-grad) no-repeat;
+  background-color: var(--bg);
+  background-image: var(--bg-grad);
+  background-repeat: no-repeat;
   color: var(--text);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
