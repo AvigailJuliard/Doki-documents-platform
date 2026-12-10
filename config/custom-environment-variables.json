@@ -1,0 +1,14 @@
+{
+  "server": {
+    "port": "PORT"
+  },
+  "db": {
+    "uri": "MONGO_URI"
+  },
+  "logger": {
+    "level": "LOG_LEVEL"
+  },
+  "pdf": {
+    "fontPath": "PDF_FONT_PATH"
+  }
+}

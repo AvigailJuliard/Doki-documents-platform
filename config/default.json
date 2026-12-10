@@ -1,0 +1,30 @@
+{
+  "server": {
+    "port": 3000,
+    "bodyLimit": "1mb"
+  },
+  "auth": {
+    "userIdHeader": "X-User-Id"
+  },
+  "db": {
+    "uri": "mongodb://127.0.0.1:27017/documents_platform",
+    "serverSelectionTimeoutMs": 5000
+  },
+  "logger": {
+    "level": "info",
+    "serviceName": "documents-platform"
+  },
+  "pagination": {
+    "defaultPage": 1,
+    "defaultLimit": 10,
+    "maxLimit": 100
+  },
+  "pdf": {
+    "fontPath": "fonts/arial.ttf",
+    "fileNamePrefix": "document",
+    "titleFontSize": 20,
+    "headingFontSize": 15,
+    "contentFontSize": 12,
+    "margin": 50
+  }
+}
