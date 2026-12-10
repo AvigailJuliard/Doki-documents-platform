@@ -68,7 +68,6 @@ flowchart LR
 - Node.js 22 or later
 - npm
 - MongoDB, either local or [MongoDB Atlas](https://www.mongodb.com/atlas)
-- A TrueType font with Hebrew glyphs, used for PDF export (see [PDF font](#pdf-font))
 
 ### Run the server
 
@@ -111,7 +110,7 @@ This creates 8 sample documents through the REST API, so the history is populate
 
 ### PDF font
 
-PDF export needs a TrueType font that contains Hebrew glyphs. Fonts are not committed to the repository. Put a font file in `fonts/` and point `PDF_FONT_PATH` to it. The default is `fonts/arial.ttf`.
+PDF export uses [Heebo](https://fonts.google.com/specimen/Heebo), an open-source font with Hebrew support (SIL Open Font License), included in `fonts/`. No setup is needed. To use another TrueType font that contains Hebrew glyphs, set `PDF_FONT_PATH` to its path.
 
 ## Configuration
 
@@ -122,7 +121,7 @@ Defaults live in `config/default.json`. These environment variables override the
 | `PORT`          | `3000`                                         | HTTP port                            |
 | `MONGO_URI`     | `mongodb://127.0.0.1:27017/documents_platform` | MongoDB connection string            |
 | `LOG_LEVEL`     | `info`                                         | Winston log level                    |
-| `PDF_FONT_PATH` | `fonts/arial.ttf`                              | Font file used when exporting to PDF |
+| `PDF_FONT_PATH` | `fonts/Heebo-Regular.ttf`                      | Font file used when exporting to PDF |
 
 Other settings (request body limit, pagination defaults, PDF layout) are in `config/default.json`.
 
@@ -228,6 +227,5 @@ docs/screenshots/  Images used in this README
 
 ## Roadmap
 
-- Replace the proprietary default font with a free Hebrew font
 - Automated tests in CI
 - Public deployment (MongoDB Atlas, Render, Vercel)
