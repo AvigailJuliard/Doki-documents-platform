@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HistoryItem, historyApi, Page } from '../api';
-import { formatDate, Icon, Modal, Pagination, useToast } from './ui';
+import { formatDate, Icon, Modal, Pagination, useDebounced, useToast } from './ui';
 
-const LIMIT = 12;
+const LIMIT = 10;
 
 const ACTIONS: { value: string; label: string }[] = [
   { value: '', label: 'כל הפעולות' },
@@ -11,14 +11,15 @@ const ACTIONS: { value: string; label: string }[] = [
   { value: 'DELETE', label: 'מחיקה' },
 ];
 
-const actionLabel = (a: string) => ACTIONS.find((x) => x.value === String(a).toUpperCase())?.label ?? a;
+const actionLabel = (a: string) => ACTIONS.find((x) => x.value === a)?.label ?? a;
 
 export const HistoryView = () => {
   const toast = useToast();
   const [data, setData] = useState<Page<HistoryItem> | null>(null);
   const [page, setPage] = useState(1);
-  const [action, setAction] = useState('');
-  const [documentId, setDocumentId] = useState('');
+  const [operationType, setOperationType] = useState('');
+  const [pathPrefix, setPathPrefix] = useState('');
+  const debouncedPath = useDebounced(pathPrefix);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -31,8 +32,8 @@ export const HistoryView = () => {
         await historyApi.list({
           page,
           limit: LIMIT,
-          action: action || undefined,
-          documentId: documentId.trim() || undefined,
+          operationType: operationType || undefined,
+          pathPrefix: debouncedPath.trim() || undefined,
         }),
       );
     } catch (e) {
@@ -40,11 +41,12 @@ export const HistoryView = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, action, documentId]);
+  }, [page, operationType, debouncedPath]);
 
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => setPage(1), [debouncedPath]);
 
   const clear = async () => {
     try {
@@ -62,7 +64,14 @@ export const HistoryView = () => {
     <section>
       <div className="toolbar">
         <div className="filters">
-          <select value={action} onChange={(e) => (setAction(e.target.value), setPage(1))} aria-label="סינון לפי פעולה">
+          <select
+            value={operationType}
+            onChange={(e) => {
+              setOperationType(e.target.value);
+              setPage(1);
+            }}
+            aria-label="סינון לפי פעולה"
+          >
             {ACTIONS.map((a) => (
               <option key={a.value} value={a.value}>
                 {a.label}
@@ -73,10 +82,10 @@ export const HistoryView = () => {
             <Icon name="search" size={16} />
             <input
               dir="ltr"
-              value={documentId}
-              onChange={(e) => (setDocumentId(e.target.value), setPage(1))}
-              placeholder="מזהה מסמך"
-              aria-label="סינון לפי מזהה מסמך"
+              value={pathPrefix}
+              onChange={(e) => setPathPrefix(e.target.value)}
+              placeholder="/נתיב/מסמך"
+              aria-label="סינון לפי נתיב"
             />
           </div>
         </div>
@@ -109,29 +118,31 @@ export const HistoryView = () => {
 
       {!error && data && data.items.length > 0 && (
         <ol className={`timeline ${loading ? 'dim' : ''}`}>
-          {data.items.map((h) => (
-            <li key={h.id} className="tl-item">
-              <span className={`tl-dot a-${String(h.action).toLowerCase()}`} />
-              <div className="tl-body">
-                <div className="tl-head">
-                  <span className={`pill a-${String(h.action).toLowerCase()}`}>{actionLabel(h.action)}</span>
-                  <span className="muted small">{formatDate(h.timestamp ?? (h as any).createdAt)}</span>
-                </div>
-                <div className="tl-meta">
-                  {h.documentId && (
+          {data.items.map((h, i) => {
+            const kind = h.operationType.toLowerCase();
+            return (
+              <li key={`${h.documentId}-${h.timestamp}-${i}`} className="tl-item">
+                <span className={`tl-dot a-${kind}`} />
+                <div className="tl-body">
+                  <div className="tl-head">
+                    <span className={`pill a-${kind}`}>{actionLabel(h.operationType)}</span>
+                    <span className="muted small">{formatDate(h.timestamp)}</span>
+                  </div>
+                  <div className="tl-path" dir="ltr">
+                    {h.documentPath}
+                  </div>
+                  <div className="tl-meta">
                     <span>
-                      מסמך: <code dir="ltr">{String(h.documentId)}</code>
+                      <Icon name="user" size={13} /> בוצע על ידי <code dir="ltr">{h.user}</code>
                     </span>
-                  )}
-                  {h.userId && (
                     <span>
-                      <Icon name="user" size={13} /> <code dir="ltr">{String(h.userId)}</code>
+                      כותב המסמך: <code dir="ltr">{h.documentAuthor}</code>
                     </span>
-                  )}
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       )}
 

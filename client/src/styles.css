@@ -750,3 +750,15 @@ select {
     font-size: 1.5rem;
   }
 }
+
+.tl-path {
+  margin-top: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}

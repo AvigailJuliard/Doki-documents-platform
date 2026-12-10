@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { DocumentItem, documentsApi, Page } from '../api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DocumentItem, documentsApi, DocumentSummary } from '../api';
 import { DocumentForm } from './DocumentForm';
 import { formatDate, Icon, Modal, Pagination, useDebounced, useToast } from './ui';
 
@@ -7,33 +7,60 @@ const LIMIT = 9;
 
 export const DocumentsView = () => {
   const toast = useToast();
-  const [data, setData] = useState<Page<DocumentItem> | null>(null);
+  const [all, setAll] = useState<DocumentSummary[] | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const debounced = useDebounced(search);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // The list endpoint returns summaries only, so the full document is fetched on demand.
   const [editing, setEditing] = useState<DocumentItem | 'new' | null>(null);
   const [viewing, setViewing] = useState<DocumentItem | null>(null);
-  const [deleting, setDeleting] = useState<DocumentItem | null>(null);
+  const [deleting, setDeleting] = useState<DocumentSummary | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      setData(await documentsApi.list({ page, limit: LIMIT, search: debounced.trim() || undefined }));
+      setAll(await documentsApi.list());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'שגיאה בטעינה');
     } finally {
       setLoading(false);
     }
-  }, [page, debounced]);
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
   useEffect(() => setPage(1), [debounced]);
+
+  const filtered = useMemo(() => {
+    const q = debounced.trim().toLowerCase();
+    if (!q) return all ?? [];
+    return (all ?? []).filter((d) =>
+      [d.title, d.path, d.author].some((s) => String(s ?? '').toLowerCase().includes(q)),
+    );
+  }, [all, debounced]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / LIMIT));
+  const safePage = Math.min(page, pages);
+  const items = filtered.slice((safePage - 1) * LIMIT, safePage * LIMIT);
+
+  const open = async (summary: DocumentSummary, mode: 'view' | 'edit') => {
+    setBusyId(summary.id);
+    try {
+      const full = await documentsApi.get(summary.id);
+      if (mode === 'view') setViewing(full);
+      else setEditing(full);
+    } catch (e) {
+      toast('error', e instanceof Error ? e.message : 'טעינת המסמך נכשלה');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -47,7 +74,7 @@ export const DocumentsView = () => {
     }
   };
 
-  const pdf = async (doc: DocumentItem) => {
+  const pdf = async (doc: { id: string; title: string }) => {
     try {
       await documentsApi.downloadPdf(doc);
       toast('success', 'ה-PDF ירד בהצלחה');
@@ -55,13 +82,6 @@ export const DocumentsView = () => {
       toast('error', e instanceof Error ? e.message : 'הורדת ה-PDF נכשלה');
     }
   };
-
-  // Client-side fallback in case the server ignores the search param
-  const items = (data?.items ?? []).filter((d) => {
-    const q = debounced.trim().toLowerCase();
-    if (!q) return true;
-    return [d.title, d.path, d.content].some((s) => String(s ?? '').toLowerCase().includes(q));
-  });
 
   return (
     <section>
@@ -71,7 +91,7 @@ export const DocumentsView = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="חיפוש לפי כותרת, נתיב או תוכן…"
+            placeholder="חיפוש לפי כותרת, נתיב או כותב…"
             aria-label="חיפוש מסמכים"
           />
         </div>
@@ -90,7 +110,7 @@ export const DocumentsView = () => {
         </div>
       )}
 
-      {!error && loading && !data && (
+      {!error && loading && !all && (
         <div className="grid">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="card skeleton" />
@@ -98,7 +118,7 @@ export const DocumentsView = () => {
         </div>
       )}
 
-      {!error && data && items.length === 0 && (
+      {!error && all && filtered.length === 0 && (
         <div className="state">
           <div className="state-icon">
             <Icon name="folder" size={34} />
@@ -116,7 +136,7 @@ export const DocumentsView = () => {
       {!error && items.length > 0 && (
         <div className={`grid ${loading ? 'dim' : ''}`}>
           {items.map((d) => (
-            <article key={d.id} className="card" onDoubleClick={() => setViewing(d)}>
+            <article key={d.id} className="card" onDoubleClick={() => open(d, 'view')}>
               <div className="card-top">
                 <span className="badge">
                   <Icon name="file" size={14} /> מסמך
@@ -126,16 +146,15 @@ export const DocumentsView = () => {
                 </code>
               </div>
               <h3 className="card-title">{d.title}</h3>
-              <p className="card-excerpt">{d.content || 'אין תוכן'}</p>
               <div className="card-foot">
                 <span className="muted small">
-                  <Icon name="clock" size={13} /> {formatDate(d.updatedAt ?? d.createdAt) || '—'}
+                  <Icon name="user" size={13} /> <span dir="ltr">{d.author}</span>
                 </span>
                 <div className="actions">
-                  <button className="icon-btn" title="צפייה" onClick={() => setViewing(d)}>
+                  <button className="icon-btn" title="צפייה" disabled={busyId === d.id} onClick={() => open(d, 'view')}>
                     <Icon name="eye" />
                   </button>
-                  <button className="icon-btn" title="עריכה" onClick={() => setEditing(d)}>
+                  <button className="icon-btn" title="עריכה" disabled={busyId === d.id} onClick={() => open(d, 'edit')}>
                     <Icon name="edit" />
                   </button>
                   <button className="icon-btn" title="הורדת PDF" onClick={() => pdf(d)}>
@@ -151,7 +170,7 @@ export const DocumentsView = () => {
         </div>
       )}
 
-      {data && <Pagination page={page} limit={LIMIT} total={data.total} onPage={setPage} />}
+      <Pagination page={safePage} limit={LIMIT} total={filtered.length} onPage={setPage} />
 
       {editing && (
         <DocumentForm
@@ -168,7 +187,10 @@ export const DocumentsView = () => {
         <Modal title={viewing.title} onClose={() => setViewing(null)} wide>
           <div className="view-meta">
             <code dir="ltr">{viewing.path}</code>
-            <span className="muted small">{formatDate(viewing.updatedAt ?? viewing.createdAt)}</span>
+            <span className="muted small">
+              {viewing.lastUpdatedBy ? `עודכן על ידי ${viewing.lastUpdatedBy} · ` : ''}
+              {formatDate(viewing.lastUpdatedAt ?? viewing.createdAt)}
+            </span>
           </div>
           <pre className="view-content">{viewing.content || 'אין תוכן'}</pre>
           <div className="modal-actions">
