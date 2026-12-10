@@ -13,7 +13,7 @@
   "description": "",
   "main": "dist/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
@@ -29,9 +29,10 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pdfkit": "^0.17.7",
+    "prettier": "^3.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "prettier": "^3.3.3"
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
