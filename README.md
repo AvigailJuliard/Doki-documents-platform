@@ -1,4 +1,4 @@
-[▶ Watch the 56-second Doki screen recording](docs/media/doki-screen-recording.mp4)
+https://github.com/AvigailJuliard/Doki-documents-platform/raw/refs/heads/main/docs/media/doki-screen-recording.mp4
 
 # Doki Documents Platform
 

@@ -1,4 +1,4 @@
-[▶ צפייה בהקלטת Doki (56 שניות)](docs/media/doki-screen-recording.mp4)
+https://github.com/AvigailJuliard/Doki-documents-platform/raw/refs/heads/main/docs/media/doki-screen-recording.mp4
 
 <div dir="rtl">
 
