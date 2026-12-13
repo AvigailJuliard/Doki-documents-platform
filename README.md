@@ -1,4 +1,4 @@
-https://github.com/AvigailJuliard/Doki-documents-platform/raw/refs/heads/main/docs/media/doki-screen-recording.mp4
+[https://github.com/AvigailJuliard/Doki-documents-platform/raw/refs/heads/main/docs/media/doki-screen-recording.mp4](https://github.com/user-attachments/assets/33f2fb82-a68a-49f6-b19e-3a0a0e586cdc)
 
 # Doki Documents Platform
 
