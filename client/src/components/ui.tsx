@@ -20,6 +20,9 @@ const paths: Record<string, string> = {
   chevronL: 'M15 18l-6-6 6-6',
   refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
   folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  sort: 'M3 6h18M6 12h12M10 18h8',
 };
 
 export const Icon = ({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) => (

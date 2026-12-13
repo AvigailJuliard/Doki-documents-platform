@@ -52,10 +52,18 @@ export default function App() {
           </div>
 
           <nav className="tabs" aria-label="ניווט ראשי">
-            <button className={tab === 'documents' ? 'active' : ''} onClick={() => setTab('documents')}>
+            <button
+              className={tab === 'documents' ? 'active' : ''}
+              aria-current={tab === 'documents' ? 'page' : undefined}
+              onClick={() => setTab('documents')}
+            >
               <Icon name="file" size={16} /> מסמכים
             </button>
-            <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>
+            <button
+              className={tab === 'history' ? 'active' : ''}
+              aria-current={tab === 'history' ? 'page' : undefined}
+              onClick={() => setTab('history')}
+            >
               <Icon name="clock" size={16} /> היסטוריה
             </button>
           </nav>
@@ -83,13 +91,24 @@ export default function App() {
         </header>
 
         <main className="content">
-          <div className="page-head">
-            <h2>{tab === 'documents' ? 'המסמכים שלי' : 'היסטוריית פעולות'}</h2>
-            <p className="muted">
-              {tab === 'documents'
-                ? 'צרו, ערכו, חפשו והורידו מסמכים כקובץ PDF.'
-                : 'מעקב אחר כל פעולות היצירה, העדכון והמחיקה.'}
-            </p>
+          <div className={`page-head page-head-${tab}`}>
+            <div className="page-head-copy">
+              <div className="eyebrow">
+                <span className="eyebrow-mark" /> Doki <span aria-hidden="true">/</span>{' '}
+                {tab === 'documents' ? 'מרחב מסמכים' : 'יומן פעילות'}
+              </div>
+              <h2>{tab === 'documents' ? 'המסמכים שלי' : 'היסטוריית פעולות'}</h2>
+              <p className="muted">
+                {tab === 'documents'
+                  ? 'כל המסמכים שלך, מסודרים ונגישים במקום אחד.'
+                  : 'תיעוד מסודר של השינויים שבוצעו במסמכים.'}
+              </p>
+            </div>
+            <div className="page-head-index" aria-hidden="true">
+              <span>אזור</span>
+              <strong>{tab === 'documents' ? '01' : '02'}</strong>
+              <Icon name={tab === 'documents' ? 'file' : 'clock'} size={19} />
+            </div>
           </div>
           {tab === 'documents' ? <DocumentsView key={epoch} /> : <HistoryView key={epoch} />}
         </main>
